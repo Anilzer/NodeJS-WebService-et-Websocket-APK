@@ -32,44 +32,69 @@
     <script>
         const socket = io('http://localhost:3000', {
             auth: {
-                token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyTmFtZSI6ImFkbWluIiwiaWF0IjoxNzU4MjA0OTQyLCJleHAiOjE3NTgyMDY3NDJ9.rBO8y4oKvLYiOxu7GZntNwdEg2544omIP8yrzksInlBNzcKsS1pT04SKw1ts7g7f0UbzIkhK0SJYpnPJXTjT8rlEkxtMS5yEbT5v-n3u1hfqbynfHmjA7hsCxtbUCawLRapy4N4jiNn3vp-KzJ6u8__Fl_216Zpxjz8kdqCspNugrtAb43IldZh988Kou7Jfwh9a04-YYdUx3lru5q3behsXgLeSPkzm5FoP3C-IZOzl6NDcZdrBMFtex47pUdEG4GkqdL4d0AE0dzLhd0xFWAitXFu9bOJB0SdGGQtJAsPflFzq-1ZwL2TMbKmm7jD4D-5NNcQdGzFdcD60XOwkUg"
+                token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlck5hbWUiOiJ1c2VyMSIsImlhdCI6MTc1ODI4MzY3OCwiZXhwIjoxNzU4Mjg2Njc4fQ.Z6i3Ku4jXjJJuUSGjX3otoQPPhzYrYAU3oz2f8qUHya7e_ls5r3aGOZZ4xPQOlK0HC8gsbDU8cU8hJF4myJASREzRbw_dRZFz-aLvDh90xJipJUPf-nV5R1q2L_zQ_bfFXPPuLaxx2B-7FqOy2eAgsrr5WXUYY_GEXWljWYsswf32IXmZUQwV_618hu3Iy2kdomkWxCxe7ZhPm-gbj-fx9waTI2HSwEck_KSMWbaHpIaP1PdBdYPqh3ojzqvjYA6u-mqBGQCXCADjKtJm6LZDVyKJkGnxCWslzbLwbn7JvNeoj-Bt8z1GwDMaDf3bCq7BIAcXyEyDHg4rC20IL9Hqw"
             }
         });
 
-        let monumentId = 1
-        let role, user
+        let monumentId = 1; // ID du monument pour le chat
+            let role, user;
 
-        function join() {
-            role = document.getElementById('role').value
-            user = document.getElementById('nom').value
-            if (!user) {
-                alert("Veuillez entrer un nom")
-                return
+            function join() {
+                user = document.getElementById('nom').value.trim();
+                role = document.getElementById('role').value;
+
+                if (!user) {
+                    alert("Veuillez entrer un nom");
+                    return;
+                }
+
+                // Rejoindre la salle monument
+                socket.emit('joinMonument', { monumentId, role });
+
+                document.getElementById('chatZone').style.display = 'block';
             }
-            socket.emit('joinMonument', { monumentId, role, user });
-            document.getElementById('chatZone').style.display = 'block'
-        }
 
-        function sendMessage() {
-            const message = document.getElementById('msg').value;
-            if (message.trim() === '') return;
-            socket.emit('sendMessage', { monumentId, role, message });
-            document.getElementById('msg').value = '';
-        }
+            function sendMessage() {
+                const message = document.getElementById('msg').value.trim();
+                if (!message) return;
 
-        socket.on('newMessage', (msg) => {
-            const li = document.createElement('li');
-            li.textContent = `${msg.user} (${msg.role}): ${msg.message}`;
-            document.getElementById('chat').appendChild(li);
-        });
+                socket.emit('sendMessage', { monumentId, role, message });
+                document.getElementById('msg').value = '';
+            }
 
-        socket.on("chatHistory", (history) => {
-            history.forEach(msg => {
+            // 📩 Nouveau message chat
+            socket.on('newMessage', (msg) => {
                 const li = document.createElement('li');
-                li.textContent = `${msg.user} (${msg.role}): ${msg.message}`;
+                li.textContent = `${msg.user || "Anonyme"} (${msg.role}): ${msg.message}`;
                 document.getElementById('chat').appendChild(li);
             });
-        });
-    </script>
-</body>
-</html>
+
+            // 📜 Historique du chat
+            socket.on("chatHistory", (history) => {
+                const chat = document.getElementById('chat');
+                chat.innerHTML = '';
+                history.forEach(msg => {
+                    const li = document.createElement('li');
+                    li.textContent = `${msg.user || "Anonyme"} (${msg.role}): ${msg.message}`;
+                    chat.appendChild(li);
+                });
+            });
+
+            // 🔔 Notifications monuments
+            socket.on("notification", (notif) => {
+                const chat = document.getElementById('chat');
+                const li = document.createElement('li');
+                li.style.color = "green";
+                li.textContent = `🔔 Nouvelle notification: ${notif.event} - ${notif.data.title}`;
+                chat.appendChild(li);
+                console.log("Notification reçue:", notif);
+            });
+
+            // 🔌 Connexion / déconnexion
+            socket.on("connect", () => console.log("Connecté au serveur Socket.io"));
+            socket.on("disconnect", () => console.log("Déconnecté du serveur Socket.io"));
+
+        </script>
+    </body>
+    
+    </html>

@@ -4,10 +4,10 @@ let monuments = require('./monuments-list')
 const sequelize = new Sequelize(
     'monumento',
     'root',
-    'root',
+    '',
     {
         host: 'localhost',
-        port : 8889,
+        port : 3306,
         dialect: 'mysql',
         logging: true
     }
@@ -25,9 +25,17 @@ sequelize
 const MonumentModel = require('../models/monument')(sequelize, DataTypes);
 const UserModel = require('../models/user')(sequelize, DataTypes);
 const AnecdoteModel = require('../models/anecdote')(sequelize, DataTypes);
+const FavoriteModel = require("../models/favorite")(sequelize, DataTypes);
 
-MonumentModel.hasMany(AnecdoteModel, { foreignKey: 'monument_id', as: 'anecdotes' }); 
-AnecdoteModel.belongsTo(MonumentModel, { foreignKey: 'monument_id', as: 'monument' });
+
+UserModel.belongsToMany(MonumentModel, {
+  through: FavoriteModel,
+  foreignKey: "userId",
+});
+MonumentModel.belongsToMany(UserModel, {
+  through: FavoriteModel,
+  foreignKey: "monumentId",
+});
 
 const initDb = async () => {
     return sequelize.sync()
@@ -55,5 +63,6 @@ module.exports = {
     initDb,
     MonumentModel,
     UserModel,
-    AnecdoteModel
+    AnecdoteModel,
+    FavoriteModel,
 };

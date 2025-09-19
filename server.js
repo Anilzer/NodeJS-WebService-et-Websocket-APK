@@ -4,12 +4,11 @@ const morgan = require('morgan')
 const sequelize = require('./src/db/sequelize')
 const auth = require('./src/auth/auth')
 const http = require('http');
-const setupSocketServer = require('./src/socket');
+const { init } = require("./src/socket");
 
 
 const app = express()
 const server = http.createServer(app);
-setupSocketServer(server);
 
 function nightBlocker (req, res, next){
     const hour = new Date().getHours();
@@ -55,12 +54,19 @@ require('./src/routes/login.route')(app)
 require('./src/routes/register.route')(app)
 require('./src/routes/refreshToken.route')(app)
 
+// Favorite routes
+require('./src/routes/favorites.route')(app)
+
+
+
 app.use((req, res) => {
     const url = req.originalUrl
     const method = req.method
     const message = `La ressource demandée : "${method} ${url}" n'existe pas. Réessayez avec une autre URL.`
     res.status(404).json({ message, data: null })
 })
+
+init(server);
 
 server.listen(3000, () => console.log('Server & Socket.io running at http://localhost:3000'))
 

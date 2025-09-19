@@ -63,13 +63,13 @@ module.exports = (app) => {
             }
 
             const accessToken = jwt.sign(
-                { userName: user.username }, 
+                { id: user.id, userName: user.username }, 
                 privateKey, 
-                { algorithm: 'RS256', expiresIn: '30m' }
+                { algorithm: 'RS256', expiresIn: '50m' }
             );
 
             const refreshToken = jwt.sign(
-                { userName: user.username }, 
+                { id: user.id, userName: user.username }, 
                 privateKey, 
                 { algorithm: 'RS256', expiresIn: '7d' }
             );
